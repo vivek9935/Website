@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FairQuote</title>
+<meta name="description" content="FairQuote is a B2B procurement tool for buyers: AI fair-rate lookup, should-cost calculator, RFQ generator, and supplier quote negotiation.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#0f1b2d;--mut:#5a6a80;--line:#d9e0ea;--navy:#14284b;--navy2:#1f3a6b;--ok:#0b8f63;--okbg:#dcf5ea;--warn:#b86e00;--warnbg:#fdecc8;--bad:#c4281c;--badbg:#fbdcd8;--inp:#f8fafc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1220;--card:#131d30;--ink:#e6ecf5;--mut:#93a3bb;--line:#273650;--navy:#0a1630;--navy2:#2d4f8f;--okbg:#0f3a2d;--warnbg:#41300c;--badbg:#45201c;--inp:#0e1728}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1220;--card:#131d30;--ink:#e6ecf5;--mut:#93a3bb;--line:#273650;--navy:#0a1630;--navy2:#2d4f8f;--okbg:#0f3a2d;--warnbg:#41300c;--badbg:#45201c;--inp:#0e1728}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:0;color:#b8c6de;font-size:13px;flex:1;min-width:200px}
+nav{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:8px}
+nav button{background:none;border:0;color:#cfdbef;padding:8px 14px;border-radius:6px;font:inherit;font-weight:500;cursor:pointer}
+nav button.on{background:#fff;color:var(--navy)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #4a86e8;outline-offset:1px}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.card h3{font-size:14px;margin:16px 0 8px;font-weight:600;color:var(--mut)}
+.row{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mut);font-weight:500}
+input,select,textarea{width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--inp);color:var(--ink);font:inherit}
+input[type=range]{padding:0;accent-color:var(--navy2)}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;font-weight:500;cursor:pointer;width:auto;margin:0}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn.alt{background:var(--card);color:var(--navy2);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.kv{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:6px;align-items:end}
+.kv input{margin-top:0}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:18px;padding:4px 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--ink);padding:6px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--navy2);color:#fff}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats div span{display:block;font-size:13px;color:var(--mut)}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:12px 0 8px}
+.stack i{display:block;height:100%}
+.leg{display:grid;gap:6px;font-size:14px}
+.leg div{display:flex;align-items:center;gap:8px}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.dot{width:11px;height:11px;border-radius:3px;flex:none}
+.verdict{border-radius:8px;padding:14px;background:var(--okbg);border:1px solid var(--ok)}
+.band{position:relative;display:flex;height:16px;border-radius:8px;overflow:hidden;margin:22px 0 6px}
+.band i{display:block;height:100%}
+.pin{position:absolute;top:-6px;width:3px;height:28px;background:var(--ink);border-radius:2px}
+.bl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.g{background:var(--okbg);color:var(--ok)}.a{background:var(--warnbg);color:var(--warn)}.r{background:var(--badbg);color:var(--bad)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:500;white-space:nowrap}
+td input{margin:0;min-width:90px}
+tr.best td{background:var(--okbg)}
+.rfq{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:26px;font-size:14px}
+.rfq h3{color:#111;margin:0}
+.rfq table th{color:#444}.rfq td,.rfq th{border-color:#ccd}
+.rfq .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin:14px 0}
+.hint{font-size:13px;color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+textarea{min-height:200px;font-size:14px}
+.srch{display:flex;gap:8px}.srch input{margin:0}.srch .btn{white-space:nowrap}
+.fd2{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.fd2{grid-template-columns:1fr}}
+.mini td{padding:5px 8px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:8px 12px;font-size:13px;margin-top:12px}
+.bar-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar-top h2{margin:0}
+.agent-box{background:var(--inp);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px;display:none}
+.agent-box.open{display:block}
+.agent-pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+@media print{body{background:#fff}header,nav,.noprint,.card:not(.printme){display:none!important}.tab{display:none!important}#t2{display:block!important}.card.printme{border:0;padding:0}.rfq{border:0}}
+</style>
+</head>
+<body>
+<header>
+ <h1>FairQuote</h1>
+ <p>Know what it should cost. Ask for it with data.</p>
+ <nav id="nav"><button data-t="t0" class="on">Find fair rate</button><button data-t="t1">Should-cost</button><button data-t="t2">RFQ</button><button data-t="t3">Compare &amp; negotiate</button></nav>
+</header>
+<main>
+
+<section class="tab on" id="t0">
+ <div class="card">
+  <div class="bar-top">
+   <h2>What do you want to buy?</h2>
+   <div class="agent-pill">
+    <span class="badge g" id="agentBadge">Demo Mode</span>
+    <button class="btn alt sm" id="toggleAgent">Change AI agent</button>
+   </div>
+  </div>
+
+  <div class="agent-box" id="agentBox">
+   <div class="row">
+    <label>AI Agent / Provider
+     <select id="agProv">
+      <option value="demo">Demo Mode (No API key — sample data)</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="perplexity">Perplexity (Live web search)</option>
+      <option value="openai">OpenAI</option>
+      <option value="openrouter">OpenRouter (Multi-model)</option>
+      <option value="anthropic">Anthropic Claude</option>
+      <option value="custom">Custom /
+         Local (OpenAI-compatible)</option>
+     </select>
+    </label>
+    <label>Model ID
+     <input id="agModel" placeholder="e.g. gemini-3.5-flash-lite">
+    </label>
+    <label id="agKeyWrap">API Key (saved locally in browser)
+     <input id="agKey" type="password" placeholder="Paste API key">
+    </label>
+    <label id="agUrlWrap" style="display:none">Custom Chat Completions URL
+     <input id="agUrl" placeholder="https://api.groq.com/openai/v1/chat/completions">
+    </label>
+   </div>
+   <label id="agSearchWrap" style="margin-top:10px;display:none;gap:8px;align-items:center">
+    <input type="checkbox" id="agSearch" style="width:auto;margin:0" checked> Enable live Google Search grounding (Gemini)
+   </label>
+   <div class="acts">
+    <button class="btn sm" id="saveAgent">Save agent settings</button>
+    <button class="btn alt sm" id="clearKey">Clear API key</button>
+    <span class="hint" id="agMsg"></span>
+   </div>
+  </div>
+
+  <div class="srch">
+   <input id="fq" aria-label="Item specification" placeholder="e.g. SS 304 pipe 1 inch, 10 cm  or  Adptr,Sleeve;H322E,Ø100mm,M110x2,KMFE 22" value="SS 304 pipe 1 inch, 10 cm long">
+   <button class="btn" id="fgo">Find fair rate</button>
+  </div>
+  <p class="hint">Type a material item or a catalogue part code. You get the item details, this year’s raw-material rate trend, and a rough price estimate in INR.</p>
+ </div>
+ <div id="fout"></div>
+</section>
+
+<section class="tab" id="t1">
+ <div class="grid">
+ <div>
+  <div class="card">
+   <h2>Order details</h2>
+   <div class="row">
+    <label>Product category<input id="cat"></label>
+    <label>Item name<input id="item"></label>
+    <label>Order quantity<input id="qty" type="number" min="0" step="any"></label>
+    <label>Unit of measure<select id="uom"><option>Units</option><option>Kg</option><option>Metric Tons</option><option>Meters</option><option>Boxes</option></select></label>
+    <label>Delivery location<input id="loc"></label>
+    <label>Freight distance (km)<input id="dist" type="number" min="0" step="any"></label>
+   </div>
+   <h3>Specifications</h3>
+   <div id="specs"></div>
+   <button class="btn alt sm" id="addSpec">Add specification</button>
+   <h3>Currency</h3>
+   <div class="seg" id="cur"><button data-c="USD" class="on">USD</button><button data-c="INR">INR</button></div>
+   <span class="hint"> Switching converts your inputs at a fixed 1 USD = 85 INR.</span>
+  </div>
+  <div class="card">
+   <h2>Market cost assumptions</h2>
+   <p class="hint" style="margin-top:0">All rates are per <b class="u">unit</b>. Edit any value and the result updates instantly.</p>
+   <div class="row">
+    <label>Raw material cost<input id="rm" type="number" min="0" step="any"></label>
+    <label>Manufacturing / conversion cost<input id="cv" type="number" min="0" step="any"></label>
+    <label>Freight rate per 100 km<input id="fr" type="number" min="0" step="any"></label>
+    <label>Freight estimate (calculated)<input id="frc" disabled></label>
+   </div>
+   <label style="margin-top:12px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="trOn" style="width:auto;margin:0"> Include treatment, finishing or packaging</label>
+   <label id="trWrap">Treatment / finishing / packaging cost<input id="tr" type="number" min="0" step="any"></label>
+   <label style="margin-top:12px">Supplier margin: <b id="mgv">8%</b><input id="mg" type="range" min="0" max="20" step="0.5"></label>
+   <span class="hint">Typical standard margin is 6–10%.</span>
+  </div>
+ </div>
+ <div>
+  <div class="card">
+   <h2>Should-cost result</h2>
+   <div class="stats">
+    <div><span>Estimated unit cost</span><div class="big" id="ucost"></div></div>
+    <div><span>Total order value (excl. taxes)</span><div class="big" id="tcost"></div></div>
+   </div>
+   <div class="stack" id="stack"></div>
+   <div class="leg" id="leg"></div>
+  </div>
+  <div class="card">
+   <h2>Fair market price verdict</h2>
+   <div class="verdict" id="vd"></div>
+   <div class="band" id="band"></div>
+   <div class="bl" id="bl"></div>
+  </div>
+ </div>
+ </div>
+</section>
+
+<section class="tab" id="t2">
+ <div class="grid">
+  <div class="card noprint">
+   <h2>RFQ details</h2>
+   <div class="row">
+    <label>Buyer company name<input id="co"></label>
+    <label>RFQ reference<input id="ref"></label>
+    <label>Issue date<input id="isd" type="date"></label>
+    <label>Required delivery date<input id="rdd" type="date"></label>
+    <label>Payment terms<input id="pt"></label>
+   </div>
+   <label style="margin-top:10px">Delivery address<textarea id="addr" style="min-height:70px"></textarea></label>
+   <p class="hint">Item, quantity and specifications come from the Should-cost tab.</p>
+   <div class="acts">
+    <button class="btn" id="cpWa">Copy for WhatsApp</button>
+    <button class="btn" id="cpEm">Copy for email</button>
+    <button class="btn alt" id="prPdf">Print / Save PDF</button>
+   </div>
+   <p class="hint" id="cpMsg"></p>
+  </div>
+  <div class="card printme"><div class="rfq" id="rfq"></div></div>
+ </div>
+</section>
+
+<section class="tab" id="t3">
+ <div class="card">
+  <h2>Supplier quotes</h2>
+  <p class="hint" style="margin-top:0">Benchmark: <b id="bm"></b> per <span class="u">unit</span>. Add 2 to 5 quotes. Rates and freight are per <span class="u">unit</span>.</p>
+  <div class="tw"><table id="qt"></table></div>
+  <div class="acts"><button class="btn alt sm" id="addSup">Add supplier</button></div>
+ </div>
+ <div class="card" id="cxCard" style="display:none">
+  <h2>Counter-offer for <span id="cxName"></span></h2>
+  <div class="seg" id="tone"><button data-m="wa" class="on">WhatsApp</button><button data-m="em">Email</button></div>
+  <textarea id="cxText" style="margin-top:10px"></textarea>
+  <div class="acts"><button class="btn" id="cpCx">Copy message</button><span class="hint" id="cxMsg"></span></div>
+ </div>
+</section>
+</main>
+
+<script>
+const FX=85;
+const S={cur:'USD',cat:'Metals & Fabrication',item:'Galvanized Steel Sheet, 1.2 mm',qty:25,uom:'Metric Tons',loc:'Pune, India',dist:600,
+ rm:620,cv:95,fr:4,trOn:true,tr:40,mg:8,
+ specs:[['Material grade','DX51D Z140'],['Dimensions','1250 mm × 1.2 mm coil'],['Quality standard','EN 10346']],
+ co:'Your Company Name',ref:'',isd:'',rdd:'',pt:'Net 30 days from invoice',addr:'Plot 12, Industrial Area, Pune, India',
+ sup:[{n:'Alpha Metals',r:835,f:22,d:10,p:'Net 30'},{n:'Borealis Steel',r:880,f:30,d:7,p:'Net 45'},{n:'Cobalt Traders',r:815,f:20,d:14,p:'50% advance'}],
+ cx:-1,tone:'wa'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>d.toISOString().slice(0,10);
+const t0=new Date();S.isd=iso(t0);S.rdd=iso(new Date(t0.getTime()+30*864e5));S.ref='RFQ-'+S.isd.replace(/-/g,'')+'-001';
+const sym=()=>S.cur==='USD'?'$':'₹';
+const money=(v,d=2)=>{const n=Math.abs(v).toLocaleString(S.cur==='USD'?'en-US':'en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});return (v<0?'−':'')+sym()+n};
+const un=()=>({'Metric Tons':'metric ton','Kg':'kg','Meters':'meter','Boxes':'box','Units':'unit'}[S.uom]);
+
+function calc(){
+ const tr=S.trOn?S.tr:0, frt=S.fr*S.dist/100, base=S.rm+S.cv+tr, mgn=base*S.mg/100;
+ const fair=base+mgn+frt;
+ return {rm:S.rm,cv:S.cv+tr,fr:frt,mg:mgn,fair,lo:fair*.97,hi:fair*1.03,amb:fair*1.08,tot:fair*S.qty};
+}
+const status=(landed,c)=>landed<=c.hi?['Fair Deal','g']:landed<=c.amb?['Slightly High','a']:['Overpriced','r'];
+
+function bindNum(id,key){const e=$(id);e.oninput=()=>{S[key]=parseFloat(e.value)||0;update()}}
+['cat','item','loc','co','ref','isd','rdd','pt','addr'].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;update()});
+['qty','dist','rm','cv','fr','tr'].forEach(k=>bindNum(k,k));
+$('uom').onchange=e=>{S.uom=e.target.value;update()};
+$('mg').oninput=e=>{S.mg=parseFloat(e.target.value);update()};
+$('trOn').onchange=e=>{S.trOn=e.target.checked;update()};
+$('cur').onclick=e=>{const c=e.target.dataset.c;if(!c||c===S.cur)return;const k=c==='INR'?FX:1/FX;
+ ['rm','cv','fr','tr'].forEach(x=>S[x]=Math.round(S[x]*k*100)/100);S.sup.forEach(s=>{s.r=Math.round(s.r*k*100)/100;s.f=Math.round(s.f*k*100)/100});
+ S.cur=c;syncInputs();renderSup();update()};
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id===t));[...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
+
+function renderSpecs(){
+ $('specs').innerHTML=S.specs.map((s,i)=>`<div class="kv"><input aria-label="Specification name" value="${esc(s[0])}" data-i="${i}" data-k="0" placeholder="Name"><input aria-label="Specification value" value="${esc(s[1])}" data-i="${i}" data-k="1" placeholder="Value"><button class="x" data-del="${i}" aria-label="Remove specification">×</button></div>`).join('');
+}
+$('specs').oninput=e=>{const t=e.target;if(t.dataset.i!==undefined){S.specs[t.dataset.i][t.dataset.k]=t.value;update()}};
+$('specs').onclick=e=>{if(e.target.dataset.del!==undefined){S.specs.splice(e.target.dataset.del,1);renderSpecs();update()}};
+$('addSpec').onclick=()=>{S.specs.push(['','']);renderSpecs()};
+
+function syncInputs(){
+ ['cat','item','loc','co','ref','isd','rdd','pt','addr','qty','dist','rm','cv','fr','tr','uom'].forEach(k=>$(k).value=S[k]);
+ $('mg').value=S.mg;$('trOn').checked=S.trOn;
+ [...$('cur').children].forEach(b=>b.classList.toggle('on',b.dataset.c===S.cur));
+}
+
+function renderSup(){
+ const h=`<tr><th>Supplier</th><th>Base rate</th><th>Freight</th><th>Delivery days</th><th>Payment terms</th><th>Landed / unit</th><th>Landed total</th><th>Vs benchmark</th><th>Status</th><th></th></tr>`;
+ $('qt').innerHTML=h+S.sup.map((s,i)=>`<tr data-r="${i}"><td><input data-k="n" value="${esc(s.n)}" aria-label="Supplier name"></td><td><input data-k="r" type="number" min="0" step="any" value="${s.r}" aria-label="Base rate"></td><td><input data-k="f" type="number" min="0" step="any" value="${s.f}" aria-label="Freight"></td><td><input data-k="d" type="number" min="0" value="${s.d}" aria-label="Delivery days"></td><td><input data-k="p" value="${esc(s.p)}" aria-label="Payment terms"></td><td class="lu"></td><td class="lt"></td><td class="vr"></td><td class="st"></td><td style="white-space:nowrap"><button class="btn sm" data-cx="${i}">Draft counter-offer</button> <button class="x" data-rm="${i}" aria-label="Remove supplier">×</button></td></tr>`).join('');
+ $('addSup').style.display=S.sup.length>=5?'none':'';
+}
+$('qt').oninput=e=>{const t=e.target,tr=t.closest('tr[data-r]');if(!tr)return;const s=S.sup[tr.dataset.r],k=t.dataset.k;s[k]=(k==='n'||k==='p')?t.value:(parseFloat(t.value)||0);update()};
+$('qt').onclick=e=>{const d=e.target.dataset;if(d.rm!==undefined&&S.sup.length>2){S.sup.splice(d.rm,1);S.cx=-1;renderSup();update()}
+ if(d.cx!==undefined){S.cx=+d.cx;update();$('cxCard').scrollIntoView({behavior:'smooth',block:'nearest'})}};
+$('addSup').onclick=()=>{if(S.sup.length<5){S.sup.push({n:'Supplier '+String.fromCharCode(65+S.sup.length),r:0,f:0,d:14,p:'Net 30'});renderSup();update()}};
+
+function specLines(){return S.specs.filter(s=>s[0]||s[1])}
+function rfqText(m){
+ const sp=specLines(),q=`${S.qty} ${S.uom}`;
+ const resp=['Base unit rate','Brand / origin','Freight charges','Applicable taxes','Lead time','Quote validity'];
+ if(m==='wa')return `*REQUEST FOR QUOTATION*\n*${S.co}* | Ref: ${S.ref}\n\n• Item: ${S.item}\n• Category: ${S.cat}\n• Quantity: ${q}\n`+sp.map(s=>`• ${s[0]}: ${s[1]}`).join('\n')+`\n• Deliver to: ${S.addr}\n• Required by: ${S.rdd}\n• Payment terms: ${S.pt}\n\nPlease reply with:\n`+resp.map(r=>`• ${r}`).join('\n')+`\n\nThank you.`;
+ return `Subject: RFQ ${S.ref} – ${S.item} (${q})\n\nDear Supplier,\n\n${S.co} invites your best quotation for the following requirement.\n\nItem: ${S.item}\nCategory: ${S.cat}\nQuantity: ${q}\nSpecifications:\n`+sp.map(s=>`  - ${s[0]}: ${s[1]}`).join('\n')+`\n\nDelivery address: ${S.addr}\nRequired delivery date: ${S.rdd}\nPayment terms: ${S.pt}\nRFQ issue date: ${S.isd}\n\nPlease include in your response:\n`+resp.map((r,i)=>`  ${i+1}. ${r}`).join('\n')+`\n\nKind regards,\n${S.co}`;
+}
+function renderRfq(){
+ const sp=specLines();
+ $('rfq').innerHTML=`<h3 style="font-size:20px">Request for Quotation</h3><div class="meta"><div><b>Buyer:</b> ${esc(S.co)}</div><div><b>RFQ ref:</b> ${esc(S.ref)}</div><div><b>Issue date:</b> ${esc(S.isd)}</div><div><b>Required delivery:</b> ${esc(S.rdd)}</div><div><b>Payment terms:</b> ${esc(S.pt)}</div><div><b>Deliver to:</b> ${esc(S.addr)}</div></div>
+ <table><tr><th>Item</th><th>Category</th><th>Quantity</th></tr><tr><td>${esc(S.item)}</td><td>${esc(S.cat)}</td><td>${S.qty} ${esc(S.uom)}</td></tr></table>
+ <p style="margin:14px 0 4px"><b>Specifications</b></p><table>${sp.map(s=>`<tr><td style="width:40%">${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join('')||'<tr><td>None added</td></tr>'}</table>
+ <p style="margin:14px 0 4px"><b>Supplier response (please complete)</b></p><table><tr><th>Field</th><th>Your response</th></tr>${['Base unit rate','Brand / origin','Freight charges','Applicable taxes','Lead time','Quote validity'].map(r=>`<tr><td>${r}</td><td style="height:30px"></td></tr>`).join('')}</table>`;
+}
+function copy(text,msgEl){
+ let ok=false;try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e){}
+ const done=()=>{msgEl.textContent='Copied.';setTimeout(()=>msgEl.textContent='',2500)};
+ if(ok)return done();
+ try{navigator.clipboard.writeText(text).then(done,()=>msgEl.textContent='Copy was blocked. Select the text and copy it manually.')}catch(e){msgEl.textContent='Copy was blocked. Select the text and copy it manually.'}
+}
+$('cpWa').onclick=()=>copy(rfqText('wa'),$('cpMsg'));
+$('cpEm').onclick=()=>copy(rfqText('em'),$('cpMsg'));
+$('prPdf').onclick=()=>window.print();
+
+function cxMessage(c){
+ const s=S.sup[S.cx],q=`${S.qty} ${S.uom}`,landed=s.r+s.f,target=c.fair*1.02,tRate=Math.max(0,target-s.f),sav=Math.max(0,(landed-target)*S.qty);
+ const bench=`our should-cost benchmark puts raw material at ${money(c.rm)}, conversion and finishing at ${money(c.cv)}, freight at ${money(c.fr)} and a standard supplier margin of ${S.mg}% (${money(c.mg)}) per ${un()}, a fair landed price of about ${money(c.fair)}`;
+ const ask=landed<=target?`Your landed price of ${money(landed)} per ${un()} is already within our fair range. If you can confirm the quote validity and ${s.d}-day delivery in writing, we will issue the PO right away.`:`Your landed price of ${money(landed)} per ${un()} is ${money(landed-c.fair)} (${((landed/(c.fair||1)-1)*100).toFixed(1)}%) above that. We would like to propose a base rate of ${money(tRate)} per ${un()} (about ${money(target)} landed, ${money(sav,0)} lower across ${q}). At that rate we will confirm the PO immediately.`;
+ if(S.tone==='wa')return `Hello ${s.n} team,\n\nThank you for your quote on ${S.item} (${q}).\n\nBased on current market data, ${bench}.\n\n${ask}\n\nCould you confirm today? We value a long-term relationship and would like to close this quickly.\n\nThank you.`;
+ return `Subject: Counter-offer for ${S.item} – RFQ ${S.ref}\n\nDear ${s.n} team,\n\nThank you for your quotation for ${S.item} (${q}).\n\nWe have benchmarked the requirement: ${bench}.\n\n${ask}\n\nPlease let us know by end of day if this works. We are ready to proceed with the purchase order on confirmation.\n\nKind regards,\n${S.co}`;
+}
+$('tone').onclick=e=>{if(e.target.dataset.m){S.tone=e.target.dataset.m;update()}};
+$('cpCx').onclick=()=>copy($('cxText').value,$('cxMsg'));
+
+function update(){
+ const c=calc(),u=un(),denom=c.fair||1;
+ document.querySelectorAll('.u').forEach(x=>x.textContent=u);
+ $('mgv').textContent=S.mg+'%';$('trWrap').style.display=S.trOn?'block':'none';
+ $('frc').value=money(c.fr)+' per '+u;
+ $('ucost').textContent=money(c.fair);$('tcost').textContent=money(c.tot,0);
+ const parts=[['Raw material',c.rm,'#14284b'],['Conversion & finishing',c.cv,'#3b6bb5'],['Freight & logistics',c.fr,'#7fa6d9'],['Supplier margin',c.mg,'#0b8f63']];
+ $('stack').innerHTML=parts.map(p=>`<i title="${p[0]}" style="width:${(p[1]/denom)*100}%;background:${p[2]}"></i>`).join('');
+ $('leg').innerHTML=parts.map(p=>`<div><span class="dot" style="background:${p[2]}"></span>${p[0]}<b>${money(p[1])} · ${((p[1]/denom)*100).toFixed(1)}%</b></div>`).join('');
+ $('vd').innerHTML=`<div class="hint" style="color:var(--ok)">Fair landed price range per ${u}</div><div class="big">${money(c.lo)} – ${money(c.hi)}</div><div>Total order: <b>${money(c.lo*S.qty,0)} – ${money(c.hi*S.qty,0)}</b> for ${S.qty} ${esc(S.uom)}</div>`;
+ const max=denom*1.2,mn=denom*.85,pc=v=>Math.max(0,Math.min(100,(v-mn)/(max-mn)*100));
+ $('band').innerHTML=`<i style="width:${pc(c.lo)}%;background:var(--okbg)"></i><i style="width:${pc(c.hi)-pc(c.lo)}%;background:var(--ok)"></i><i style="width:${pc(c.amb)-pc(c.hi)}%;background:#e0a21b"></i><i style="flex:1;background:var(--bad)"></i><span class="pin" style="left:${pc(c.fair)}%" title="Should-cost"></span>`;
+ $('bl').innerHTML=`<span>Fair up to ${money(c.hi)}</span><span>Negotiable up to ${money(c.amb)}</span><span>Overpriced above ${money(c.amb)}</span>`;
+ $('bm').textContent=money(c.fair);
+ const L=S.sup.map(s=>s.r+s.f);let best=-1;
+ S.sup.forEach((s,i)=>{if(best<0||L[i]<L[best]||(L[i]===L[best]&&s.d<S.sup[best].d))best=i});
+ document.querySelectorAll('#qt tr[data-r]').forEach(tr=>{const i=+tr.dataset.r,l=L[i],v=l-c.fair,st=status(l,c);
+  tr.classList.toggle('best',i===best);
+  tr.querySelector('.lu').textContent=money(l);tr.querySelector('.lt').textContent=money(l*S.qty,0);
+  tr.querySelector('.vr').textContent=`${v>=0?'+':''}${money(v)} (${v>=0?'+':''}${(v/denom*100).toFixed(1)}%)`;
+  tr.querySelector('.st').innerHTML=`<span class="badge ${st[1]}">${st[0]}</span>${i===best?' <span class="badge g">Best offer</span>':''}`});
+ if(S.cx>=0&&S.sup[S.cx]){$('cxCard').style.display='block';$('cxName').textContent=S.sup[S.cx].n;
+  [...$('tone').children].forEach(b=>b.classList.toggle('on',b.dataset.m===S.tone));$('cxText').value=cxMessage(c)}
+ else $('cxCard').style.display='none';
+ renderRfq();
+}
+
+/* ---------- AI Agent Manager ---------- */
+const AGENTS={
+ demo:{label:'Demo Mode',model:'built-in-sample',needsKey:false},
+ gemini:{label:'Google Gemini',model:'gemini-3.5-flash-lite',needsKey:true},
+ perplexity:{label:'Perplexity',model:'sonar',needsKey:true},
+ openai:{label:'OpenAI',model:'gpt-4o-mini',needsKey:true},
+ openrouter:{label:'OpenRouter',model:'google/gemini-3.5-flash-lite',needsKey:true},
+ anthropic:{label:'Anthropic Claude',model:'claude-3-5-sonnet-latest',needsKey:true},
+ custom:{label:'Custom Endpoint',model:'llama-3.3-70b-versatile',needsKey:false}
+};
+let AG={prov:'demo',model:AGENTS.demo.model,key:'',url:'',search:true};
+try{const saved=JSON.parse(localStorage.getItem('fq_agent_cfg')||'null');if(saved&&AGENTS[saved.prov])AG={...AG,...saved}}catch(e){}
+
+function syncAgentUI(){
+ $('agProv').value=AG.prov;
+ $('agModel').value=AG.model;
+ $('agKey').value=AG.key;
+ $('agUrl').value=AG.url||'';
+ $('agSearch').checked=AG.search!==false;
+ $('agKeyWrap').style.display=AG.prov==='demo'?'none':'block';
+ $('agModel').disabled=AG.prov==='demo';
+ $('agUrlWrap').style.display=AG.prov==='custom'?'block':'none';
+ $('agSearchWrap').style.display=AG.prov==='gemini'?'flex':'none';
+ const meta=AGENTS[AG.prov];
+ $('agentBadge').textContent=AG.prov==='demo'?'Demo Mode':`${meta.label}: ${AG.model}`;
+ $('agentBadge').className='badge '+(AG.prov==='demo'?'a':'g');
+}
+$('toggleAgent').onclick=()=>$('agentBox').classList.toggle('open');
+$('agProv').onchange=e=>{
+ const p=e.target.value;AG.prov=p;AG.model=AGENTS[p].model;syncAgentUI();
+};
+$('saveAgent').onclick=()=>{
+ AG.prov=$('agProv').value;
+ AG.model=$('agModel').value.trim()||AGENTS[AG.prov].model;
+ AG.key=$('agKey').value.trim();
+ AG.url=$('agUrl').value.trim();
+ AG.search=$('agSearch').checked;
+ try{localStorage.setItem('fq_agent_cfg',JSON.stringify(AG))}catch(e){}
+ syncAgentUI();
+ $('agMsg').textContent='Saved.';setTimeout(()=>$('agMsg').textContent='',2000);
+};
+$('clearKey').onclick=()=>{
+ AG.key='';$('agKey').value='';
+ try{localStorage.setItem('fq_agent_cfg',JSON.stringify(AG))}catch(e){}
+ $('agMsg').textContent='API key cleared.';setTimeout(()=>$('agMsg').textContent='',2000);
+};
+
+function extractJson(txt){
+ const s=String(txt||'').trim();
+ const m=s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+ const raw=(m?m[1]:s).trim();
+ const a=raw.indexOf('{'),b=raw.lastIndexOf('}');
+ if(a<0||b<=a)throw new Error('Model did not return valid JSON.');
+ return JSON.parse(raw.slice(a,b+1));
+}
+
+function demoLookup(q){
+ const ql=q.toLowerCase();
+ if(ql.includes('h322')||ql.includes('adapter')||ql.includes('sleeve')||ql.includes('kmfe')){
+  return {item:'Adapter Sleeve H322E with KMFE 22 Lock Nut',category:'Bearings & Power Transmission',kind:'catalogue',
+   description:'Adapter sleeves locate tapered-bore bearings onto plain or stepped cylindrical shafts. The H322E is slit and supplied complete with a KMFE 22 lock nut for axial retention.',
+   specs:[['Bore diameter','100 mm'],['Width','77 mm'],['Thread designation','M110×2'],['Taper','1:12'],['Oil injection holes','Without'],['Lock nut','KMFE 22']],
+   material:'Medium-carbon steel (machined & finished)',weightKg:2.26,
+   rate:{material:'Carbon steel bar / forging stock',inrPerKg:72,note:'Indicative India steel range ₹54–₹79/kg depending on grade & mill.'},
+   trend:[{m:'Jan',v:66,est:false},{m:'Mar',v:68,est:false},{m:'May',v:70,est:false},{m:'Jul',v:69,est:false},{m:'Sep',v:71,est:false},{m:'Nov',v:72,est:true}],
+   conversionPct:450,marketLow:8000,marketHigh:12000,
+   assumptions:'Demo data: Precision machining, threading, heat treatment, and OEM brand margin dominate over raw steel weight.'};
+ }
+ return {item:'SS 304 Seamless/ERW Pipe (1" NB × 10 cm)',category:'Metals & Piping',kind:'raw',
+  description:'Short cut piece of 1-inch Nominal Bore (33.4 mm OD) Schedule 40 stainless steel 304 pipe, 10 cm in length, commonly used for process lines and corrosion-resistant fittings.',
+  specs:[['Nominal Bore','1 inch (25 NB)'],['Outside Diameter','33.4 mm'],['Wall Thickness (Sch 40)','3.38 mm'],['Length','100 mm (10 cm)'],['Grade','AISI SS 304']],
+  material:'Stainless Steel 304',weightKg:0.25,
+  rate:{material:'SS 304 coil / pipe grade',inrPerKg:245,note:'Indicative India SS 304 market rate; small cut-length retail carries higher conversion markup.'},
+  trend:[{m:'Jan',v:228,est:false},{m:'Mar',v:234,est:false},{m:'May',v:240,est:false},{m:'Jul',v:236,est:false},{m:'Sep',v:242,est:false},{m:'Nov',v:245,est:true}],
+  conversionPct:45,marketLow:110,marketHigh:180,
+  assumptions:'Demo data: Assumes Sch 40 wall thickness (3.38 mm) and cut-piece handling markup. Switch AI agent above for live queries.'};
+}
+
+async function callAgent(prompt){
+ if(AG.prov==='demo'){await new Promise(r=>setTimeout(r,350));return demoLookup($('fq').value.trim())}
+ if(AGENTS[AG.prov].needsKey&&!AG.key)throw new Error(`Add your ${AGENTS[AG.prov].label} API key in "Change AI agent".`);
+
+ if(AG.prov==='gemini'){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AG.model)}:generateContent?key=${encodeURIComponent(AG.key)}`;
+  const body={contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2}};
+  if(AG.search)body.tools=[{google_search:{}}];
+  else body.generationConfig.responseMimeType='application/json';
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||`HTTP ${res.status}`);
+  const txt=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('\n');
+  return extractJson(txt);
+ }
+
+ if(AG.prov==='anthropic'){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','x-api-key':AG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:AG.model,max_tokens:1500,temperature:0.2,messages:[{role:'user',content:prompt}]})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error?.message||`HTTP ${res.status}`);
+  const txt=(data.content||[]).map(c=>c.text||'').join('\n');
+  return extractJson(txt);
+ }
+
+ const urls={
+  openai:'https://api.openai.com/v1/chat/completions',
+  perplexity:'https://api.perplexity.ai/chat/completions',
+  openrouter:'https://openrouter.ai/api/v1/chat/completions',
+  custom:AG.url
+ };
+ const endpoint=urls[AG.prov];
+ if(!endpoint)throw new Error('Enter a valid Custom Endpoint URL in "Change AI agent".');
+ const headers={'Content-Type':'application/json'};
+ if(AG.key)headers['Authorization']=`Bearer ${AG.key}`;
+ const body={model:AG.model,temperature:0.2,messages:[{role:'system',content:'You are an expert purchase and supply chain analyst. Return ONLY valid JSON.'},{role:'user',content:prompt}]};
+ if(AG.prov==='openai')body.response_format={type:'json_object'};
+ const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify(body)});
+ const data=await res.json();
+ if(!res.ok)throw new Error(data.error?.message||`HTTP ${res.status}`);
+ const txt=data.choices?.[0]?.message?.content||'';
+ return extractJson(txt);
+}
+
+/* ---------- Fair Rate Lookup ---------- */
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+let FD=null;
+function fdPrompt(q){return `You are a procurement price analyst for the Indian market. The buyer typed this item specification: "${q}"\nIdentify the item. Return ONLY valid JSON, no markdown, with this shape:\n{"item":string,"category":string,"kind":"raw" or "catalogue","description":string (2-3 plain sentences; for a catalogue part such as a bearing adapter sleeve explain what it does),"specs":[[name,value],...] (up to 8 key specs such as dimensions, thread, taper, grade),"material":string,"weightKg":number (net weight of ONE piece in kg, estimated from the dimensions if needed),"rate":{"material":string,"inrPerKg":number (current India price of that material per kg),"note":string},"trend":[{"m":"Jan","v":number,"est":boolean},...] (monthly average INR per kg of that material for Jan to Nov 2026; set est true for any month you cannot recall and are extrapolating),"conversionPct":number (machining, fabrication and finishing cost as % of material cost),"marketLow":number,"marketHigh":number (indicative India market price in INR for ONE piece),"assumptions":string (one sentence on key assumptions)}`}
+$('fgo').onclick=findRate;$('fq').onkeydown=e=>{if(e.key==='Enter')findRate()};
+async function findRate(){
+ const q=$('fq').value.trim(),out=$('fout');if(!q)return;
+ out.innerHTML=`<div class="card"><p class="hint">Researching rates and specifications with <b>${esc(AGENTS[AG.prov].label)}</b>…</p></div>`;
+ $('fgo').disabled=true;
+ try{FD=await callAgent(fdPrompt(q));renderFind()}
+ catch(e){out.innerHTML='<div class="card"><p class="hint">The lookup failed ('+esc(e&&(e.message||e.code)||'unknown error')+'). Check your AI agent settings or specification and try again.</p></div>'}
+ $('fgo').disabled=false;
+}
+function trendSvg(t){t=(Array.isArray(t)?t:[]).filter(p=>p&&isFinite(+p.v)).slice(0,12);if(t.length<2)return'';const W=560,H=150,P=28,v=t.map(p=>+p.v),mn=Math.min(...v),mx=Math.max(...v),sp=(mx-mn)||1,X=i=>P+i*(W-2*P)/(t.length-1),Y=x=>H-26-(x-mn)/sp*(H-60);
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Monthly rate trend"><polyline points="${t.map((p,i)=>X(i)+','+Y(+p.v)).join(' ')}" fill="none" stroke="var(--navy2)" stroke-width="2.5"/>`+t.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(+p.v)}" r="4" fill="${p.est?'var(--card)':'var(--navy2)'}" stroke="var(--navy2)" stroke-width="2"/><text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${esc(String(p.m).slice(0,3))}</text><text x="${X(i)}" y="${Y(+p.v)-9}" text-anchor="middle" font-size="10" fill="var(--ink)">${(+p.v).toFixed(0)}</text>`).join('')+'</svg>'}
+function fdNums(r){const w=+r.weightKg||0,rt=+(r.rate&&r.rate.inrPerKg)||0,m=w*rt,cv=m*(+r.conversionPct||0)/100,mg=(m+cv)*S.mg/100;return{w,rt,m,cv,mg,fair:m+cv+mg}}
+function renderFind(){
+ const r=FD,n=fdNums(r),t=(Array.isArray(r.trend)?r.trend:[]).filter(p=>p&&isFinite(+p.v)),ch=t.length>1?((+t[t.length-1].v/+t[0].v-1)*100):null;
+ $('fout').innerHTML=`<div class="fd2"><div><div class="card"><h2>${esc(r.item)}</h2><p style="margin-top:0">${esc(r.description)}</p><table class="mini">${(Array.isArray(r.specs)?r.specs:[]).slice(0,8).map(s=>`<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td></tr>`).join('')}<tr><td>Material</td><td>${esc(r.material)}</td></tr><tr><td>Net weight (est.)</td><td>${n.w} kg</td></tr></table></div>
+<div class="card"><h2>${esc((r.rate&&r.rate.material)||'Material')} rate in 2026 (₹ per kg)</h2>${trendSvg(r.trend)}<p class="hint">Hollow dots are extrapolated months.${ch===null?'':' Change over the period: <b>'+(ch>=0?'+':'')+ch.toFixed(1)+'%</b>.'} ${esc((r.rate&&r.rate.note)||'')}</p></div></div>
+<div class="card"><h2>Rough fair-price estimate</h2><div class="stats"><div><span>Should-cost per piece</span><div class="big">${inr(n.fair)}</div></div><div><span>Indicative market range</span><div class="big" style="font-size:22px">${inr(+r.marketLow||0)} – ${inr(+r.marketHigh||0)}</div></div></div>
+<h3>How the should-cost is built</h3><div class="leg"><div>Material: ${n.w} kg × ${inr(n.rt)}/kg<b>${inr(n.m)}</b></div><div>Processing and finishing (${+r.conversionPct||0}% of material)<b>${inr(n.cv)}</b></div><div>Supplier margin (${S.mg}%)<b>${inr(n.mg)}</b></div></div>
+<p class="hint">${esc(r.assumptions||'')}</p>
+<div class="warn">These figures are AI estimates. Confirm against current supplier quotes before you negotiate.</div>
+<div class="acts"><button class="btn" id="useFd">Use in should-cost and RFQ</button></div></div></div>`;
+ $('useFd').onclick=useFd;
+}
+function useFd(){
+ const r=FD,n=fdNums(r),old=calc().fair||1;
+ S.cur='INR';S.uom='Units';S.item=String(r.item);S.cat=String(r.category||'');S.specs=(Array.isArray(r.specs)?r.specs:[]).slice(0,8).map(s=>[String(s[0]),String(s[1])]);
+ S.rm=+n.m.toFixed(2);S.cv=+n.cv.toFixed(2);S.trOn=false;S.fr=+Math.max(1,n.m*.02).toFixed(2);
+ const k=(calc().fair||1)/old;S.sup.forEach(s=>{s.r=+(s.r*k).toFixed(2);s.f=+(s.f*k).toFixed(2)});
+ syncInputs();renderSpecs();renderSup();update();
+ document.querySelector('#nav button[data-t="t1"]').click();
+}
+syncAgentUI();syncInputs();renderSpecs();renderSup();update();
+</script>
+</body>
+</html>
